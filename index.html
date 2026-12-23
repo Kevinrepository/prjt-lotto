@@ -10,11 +10,26 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=Outfit:wght@600;700&display=swap" rel="stylesheet" />
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem('lotto645_theme');
+        var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+        var theme = saved === 'dark' || saved === 'light' ? saved : (prefersDark ? 'dark' : 'light');
+        document.documentElement.setAttribute('data-theme', theme);
+      } catch (e) {
+        document.documentElement.setAttribute('data-theme', 'light');
+      }
+    })();
+  </script>
   <style>
     :root {
+      color-scheme: light;
       --bg: #f5f6f8;
+      --topbar-bg: rgba(245, 246, 248, 0.92);
       --surface: #ffffff;
       --surface-muted: #eef0f4;
+      --row-divider: #eef0f4;
       --border: #dfe3ea;
       --border-strong: #c8cfd9;
       --ink: #14181f;
@@ -23,10 +38,18 @@
       --accent: #1d2d50;
       --accent-hover: #14203b;
       --accent-soft: #eaedf5;
+      --accent-border: #c2cce3;
+      --accent-ink: #1d2d50;
+      --toggle-track: #cbd2dc;
+      --focus-ring: rgba(29, 45, 80, 0.16);
       --danger: #b91c1c;
       --danger-soft: #fef2f2;
+      --danger-border: #efb4b4;
       --ok: #15803d;
       --ok-soft: #f0fdf4;
+      --manual-bg: #14532d;
+      --manual-border: #14532d;
+      --seg-shadow: 0 1px 2px rgba(16, 24, 40, 0.08);
 
       /* Official Korean Lotto 6/45 color bands */
       --ball-y: #f2b705;
@@ -55,6 +78,41 @@
       --shadow-card: 0 1px 2px rgba(16, 24, 40, 0.04), 0 8px 24px -16px rgba(16, 24, 40, 0.14);
       --shadow-ball: inset 0 -3px 6px rgba(0, 0, 0, 0.18), inset 0 3px 5px rgba(255, 255, 255, 0.34), 0 3px 6px rgba(16, 24, 40, 0.18);
       --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    html[data-theme="dark"] {
+      color-scheme: dark;
+      --bg: #0f131a;
+      --topbar-bg: rgba(15, 19, 26, 0.88);
+      --surface: #171d27;
+      --surface-muted: #212938;
+      --row-divider: #232c3b;
+      --border: #2c3648;
+      --border-strong: #404d66;
+      --ink: #f1f5f9;
+      --ink-secondary: #c2cce0;
+      --ink-muted: #8f9db3;
+      --accent: #2d5be3;
+      --accent-hover: #3c6af0;
+      --accent-soft: rgba(60, 106, 240, 0.18);
+      --accent-border: rgba(110, 146, 250, 0.45);
+      --accent-ink: #8eb0ff;
+      --toggle-track: #3e4b63;
+      --focus-ring: rgba(96, 134, 248, 0.34);
+      --danger: #f87171;
+      --danger-soft: rgba(248, 113, 113, 0.14);
+      --danger-border: rgba(248, 113, 113, 0.44);
+      --ok: #4ade80;
+      --ok-soft: rgba(74, 222, 128, 0.14);
+      --manual-bg: #15803d;
+      --manual-border: #22c55e;
+      --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.36), 0 10px 28px -18px rgba(0, 0, 0, 0.68);
+      --shadow-ball: inset 0 -3px 6px rgba(0, 0, 0, 0.28), inset 0 3px 5px rgba(255, 255, 255, 0.26), 0 4px 10px rgba(0, 0, 0, 0.42);
+      --seg-shadow: 0 1px 2px rgba(0, 0, 0, 0.38);
+    }
+
+    html[data-theme="dark"] body {
+      letter-spacing: 0.005em;
     }
 
     *, *::before, *::after {
@@ -103,7 +161,7 @@
       position: sticky;
       top: 0;
       z-index: 20;
-      background: rgba(245, 246, 248, 0.92);
+      background: var(--topbar-bg);
       backdrop-filter: blur(8px);
       border-bottom: 1px solid var(--border);
     }
@@ -338,7 +396,7 @@
     .segmented button[aria-pressed="true"] {
       background: var(--surface);
       color: var(--ink);
-      box-shadow: 0 1px 2px rgba(16, 24, 40, 0.08);
+      box-shadow: var(--seg-shadow);
     }
 
     .toggle-btn {
@@ -365,8 +423,8 @@
 
     .toggle-btn[aria-pressed="true"] {
       background: var(--accent-soft);
-      border-color: #c2cce3;
-      color: var(--accent);
+      border-color: var(--accent-border);
+      color: var(--accent-ink);
       font-weight: 600;
     }
 
@@ -374,7 +432,7 @@
       width: 28px;
       height: 16px;
       border-radius: 999px;
-      background: #cbd2dc;
+      background: var(--toggle-track);
       position: relative;
       transition: background-color 150ms var(--ease-out);
     }
@@ -415,7 +473,7 @@
       align-items: center;
       gap: 20px;
       padding: 14px 0;
-      border-bottom: 1px solid #eef0f4;
+      border-bottom: 1px solid var(--row-divider);
     }
 
     .draw-row:last-child {
@@ -545,7 +603,7 @@
       font-family: 'IBM Plex Sans KR', sans-serif;
       font-size: 10px;
       font-weight: 600;
-      color: var(--accent);
+      color: var(--accent-ink);
       white-space: nowrap;
     }
 
@@ -666,14 +724,14 @@
 
     .pad-cell.state-exclude {
       background: var(--danger-soft);
-      border-color: #efb4b4;
+      border-color: var(--danger-border);
       color: var(--danger);
       text-decoration: line-through;
     }
 
     .pad-cell.state-manual {
-      background: #14532d;
-      border-color: #14532d;
+      background: var(--manual-bg);
+      border-color: var(--manual-border);
       color: #ffffff;
     }
 
@@ -830,7 +888,7 @@
 
     .num-input:focus {
       border-color: var(--accent);
-      outline: 2px solid rgba(29, 45, 80, 0.16);
+      outline: 2px solid var(--focus-ring);
       outline-offset: 0;
     }
 
@@ -858,7 +916,7 @@
       align-items: center;
       gap: 16px;
       padding: 14px 0;
-      border-bottom: 1px solid #eef0f4;
+      border-bottom: 1px solid var(--row-divider);
     }
 
     .history-item:last-child {
@@ -901,7 +959,7 @@
     }
 
     .match-result.is-win {
-      color: var(--accent);
+      color: var(--accent-ink);
     }
 
     .empty-state {
@@ -1041,6 +1099,10 @@
               <span>효과음</span>
               <span class="toggle-indicator" aria-hidden="true"></span>
             </button>
+            <div class="segmented" role="group" aria-label="화면 테마">
+              <button type="button" data-theme-choice="light" aria-pressed="true">화이트</button>
+              <button type="button" data-theme-choice="dark" aria-pressed="false">다크</button>
+            </div>
           </div>
         </div>
 
@@ -1161,6 +1223,7 @@
   <script>
     (() => {
       const STORAGE_KEY = 'lotto645_history_v1';
+      const THEME_KEY = 'lotto645_theme';
       const MAX_HISTORY = 50;
 
       const BANDS = [
@@ -1933,6 +1996,27 @@
           state.soundEnabled = !state.soundEnabled;
           soundToggle.setAttribute('aria-pressed', String(state.soundEnabled));
           if (state.soundEnabled) playTone(520, 0.08, 0.04);
+        });
+
+        // Theme switch (light / dark)
+        function applyTheme(theme) {
+          const next = theme === 'dark' ? 'dark' : 'light';
+          document.documentElement.setAttribute('data-theme', next);
+          document.querySelectorAll('[data-theme-choice]').forEach((btn) => {
+            btn.setAttribute('aria-pressed', String(btn.dataset.themeChoice === next));
+          });
+        }
+        applyTheme(document.documentElement.getAttribute('data-theme') || 'light');
+        document.querySelectorAll('[data-theme-choice]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const next = btn.dataset.themeChoice === 'dark' ? 'dark' : 'light';
+            applyTheme(next);
+            try {
+              localStorage.setItem(THEME_KEY, next);
+            } catch {
+              // Ignore storage errors
+            }
+          });
         });
 
         // Draw actions
