@@ -1,0 +1,12 @@
+{
+  "name": "prjt-exercise-lotto",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node server.js",
+    "start": "node server.js",
+    "build": "node --input-type=module -e \"import fs from 'node:fs'; if (!fs.existsSync('index.html')) process.exit(1); console.log('index.html ready');\"",
+    "lint": "node --check server.js"
+  }
+}

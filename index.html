@@ -1,0 +1,2055 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>로또 6/45 번호 추첨기</title>
+  <meta name="description" content="공정한 난수 기반 로또 6/45 번호 추첨기. 고정수·제외수 설정, 수동 선택, 보너스 번호, 추첨 기록 저장 및 번호 대조 기능을 제공합니다." />
+  <meta property="og:title" content="로또 6/45 번호 추첨기" />
+  <meta property="og:description" content="고정수·제외수 설정과 추첨 기록, 번호 대조를 지원하는 깔끔한 로또 6/45 번호 추첨 사이트" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=Outfit:wght@600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #f5f6f8;
+      --surface: #ffffff;
+      --surface-muted: #eef0f4;
+      --border: #dfe3ea;
+      --border-strong: #c8cfd9;
+      --ink: #14181f;
+      --ink-secondary: #4e5663;
+      --ink-muted: #6e7787;
+      --accent: #1d2d50;
+      --accent-hover: #14203b;
+      --accent-soft: #eaedf5;
+      --danger: #b91c1c;
+      --danger-soft: #fef2f2;
+      --ok: #15803d;
+      --ok-soft: #f0fdf4;
+
+      /* Official Korean Lotto 6/45 color bands */
+      --ball-y: #f2b705;
+      --ball-y-dark: #c99200;
+      --ball-y-ink: #1c1917;
+
+      --ball-b: #2563eb;
+      --ball-b-dark: #1d4ed8;
+      --ball-b-ink: #ffffff;
+
+      --ball-r: #dc2626;
+      --ball-r-dark: #b91c1c;
+      --ball-r-ink: #ffffff;
+
+      --ball-g: #5c6472;
+      --ball-g-dark: #3f4652;
+      --ball-g-ink: #ffffff;
+
+      --ball-gr: #16a34a;
+      --ball-gr-dark: #15803d;
+      --ball-gr-ink: #ffffff;
+
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+      --shadow-card: 0 1px 2px rgba(16, 24, 40, 0.04), 0 8px 24px -16px rgba(16, 24, 40, 0.14);
+      --shadow-ball: inset 0 -3px 6px rgba(0, 0, 0, 0.18), inset 0 3px 5px rgba(255, 255, 255, 0.34), 0 3px 6px rgba(16, 24, 40, 0.18);
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      background-color: var(--bg);
+      color: var(--ink);
+      font-family: 'IBM Plex Sans KR', -apple-system, BlinkMacSystemFont, sans-serif;
+      font-size: 15px;
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    button, input, select {
+      font-family: inherit;
+      font-size: inherit;
+    }
+
+    button {
+      cursor: pointer;
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .tabular {
+      font-variant-numeric: tabular-nums;
+    }
+
+    .mono {
+      font-family: 'IBM Plex Mono', monospace;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Top Bar Contract: 3 zones, single line, gap-8 */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(245, 246, 248, 0.92);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .topbar-inner {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 0 24px;
+      height: 60px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 32px;
+    }
+
+    .brand {
+      font-family: 'Outfit', 'IBM Plex Sans KR', sans-serif;
+      font-size: 19px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--ink);
+      text-decoration: none;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .nav {
+      display: flex;
+      align-items: center;
+      gap: 24px;
+    }
+
+    .nav a {
+      color: var(--ink-secondary);
+      text-decoration: none;
+      font-size: 14px;
+      font-weight: 500;
+      white-space: nowrap;
+      flex-shrink: 0;
+      padding: 4px 0;
+      border-bottom: 1px solid transparent;
+      transition: color 160ms var(--ease-out), border-color 160ms var(--ease-out);
+    }
+
+    .nav a:hover {
+      color: var(--ink);
+      border-bottom-color: var(--ink);
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 40px;
+      padding: 8px 16px;
+      border-radius: var(--radius-sm);
+      border: 1px solid transparent;
+      font-size: 14px;
+      font-weight: 600;
+      line-height: 1;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: background-color 150ms var(--ease-out), color 150ms var(--ease-out), border-color 150ms var(--ease-out), transform 120ms var(--ease-out);
+    }
+
+    .btn:active:not(:disabled) {
+      transform: translateY(1px);
+    }
+
+    .btn:disabled {
+      opacity: 0.48;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #ffffff;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--accent-hover);
+    }
+
+    .btn-secondary {
+      background: var(--surface);
+      color: var(--ink);
+      border-color: var(--border-strong);
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      background: var(--surface-muted);
+    }
+
+    .btn-ghost {
+      background: transparent;
+      color: var(--ink-secondary);
+      padding: 8px 12px;
+    }
+
+    .btn-ghost:hover:not(:disabled) {
+      background: var(--surface-muted);
+      color: var(--ink);
+    }
+
+    .btn-danger-ghost {
+      background: transparent;
+      color: var(--danger);
+      padding: 8px 12px;
+    }
+
+    .btn-danger-ghost:hover:not(:disabled) {
+      background: var(--danger-soft);
+    }
+
+    .btn-lg {
+      min-height: 48px;
+      padding: 12px 28px;
+      font-size: 15px;
+    }
+
+    .btn-sm {
+      min-height: 36px;
+      padding: 6px 12px;
+      font-size: 13px;
+    }
+
+    /* Main Container */
+    .container {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 40px 24px 72px;
+      display: flex;
+      flex-direction: column;
+      gap: 48px;
+    }
+
+    /* Hero + Draw Stage */
+    .hero-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 24px;
+    }
+
+    .hero-header {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 24px;
+      flex-wrap: wrap;
+    }
+
+    .hero-title {
+      margin: 0;
+      font-size: clamp(2rem, 3.6vw, 2.75rem);
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      line-height: 1.18;
+      text-wrap: balance;
+      color: var(--ink);
+    }
+
+    .hero-sub {
+      margin: 10px 0 0;
+      color: var(--ink-secondary);
+      font-size: 15px;
+      max-width: 56ch;
+    }
+
+    .hero-meta {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 13px;
+      color: var(--ink-muted);
+      white-space: nowrap;
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-card);
+      padding: 28px;
+    }
+
+    .stage-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      padding-bottom: 20px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .toolbar-group {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .segmented {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px;
+      background: var(--surface-muted);
+      border-radius: var(--radius-sm);
+    }
+
+    .segmented button {
+      min-height: 34px;
+      padding: 6px 14px;
+      border: 0;
+      border-radius: 6px;
+      background: transparent;
+      color: var(--ink-secondary);
+      font-size: 13px;
+      font-weight: 600;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: background-color 150ms var(--ease-out), color 150ms var(--ease-out), box-shadow 150ms var(--ease-out);
+    }
+
+    .segmented button:hover {
+      color: var(--ink);
+    }
+
+    .segmented button[aria-pressed="true"] {
+      background: var(--surface);
+      color: var(--ink);
+      box-shadow: 0 1px 2px rgba(16, 24, 40, 0.08);
+    }
+
+    .toggle-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 40px;
+      padding: 6px 12px;
+      background: transparent;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      color: var(--ink-secondary);
+      font-size: 13px;
+      font-weight: 500;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: background-color 150ms var(--ease-out), border-color 150ms var(--ease-out), color 150ms var(--ease-out);
+    }
+
+    .toggle-btn:hover {
+      background: var(--surface-muted);
+      color: var(--ink);
+    }
+
+    .toggle-btn[aria-pressed="true"] {
+      background: var(--accent-soft);
+      border-color: #c2cce3;
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    .toggle-indicator {
+      width: 28px;
+      height: 16px;
+      border-radius: 999px;
+      background: #cbd2dc;
+      position: relative;
+      transition: background-color 150ms var(--ease-out);
+    }
+
+    .toggle-indicator::after {
+      content: '';
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: #ffffff;
+      transition: transform 160ms var(--ease-out);
+    }
+
+    .toggle-btn[aria-pressed="true"] .toggle-indicator {
+      background: var(--accent);
+    }
+
+    .toggle-btn[aria-pressed="true"] .toggle-indicator::after {
+      transform: translateX(12px);
+    }
+
+    /* Draw Tray */
+    .stage-body {
+      padding: 36px 0 28px;
+      min-height: 196px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 20px;
+    }
+
+    .draw-row {
+      display: grid;
+      grid-template-columns: 72px minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 20px;
+      padding: 14px 0;
+      border-bottom: 1px solid #eef0f4;
+    }
+
+    .draw-row:last-child {
+      border-bottom: 0;
+    }
+
+    .row-label {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--ink-secondary);
+      white-space: nowrap;
+    }
+
+    .row-label span {
+      display: block;
+      font-size: 12px;
+      font-weight: 400;
+      color: var(--ink-muted);
+      margin-top: 2px;
+    }
+
+    .balls-track {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .ball-plus {
+      font-family: 'Outfit', sans-serif;
+      font-size: 20px;
+      font-weight: 600;
+      color: var(--ink-muted);
+      margin: 0 2px;
+      user-select: none;
+    }
+
+    .ball {
+      --bg-top: #e8ecf2;
+      --bg-bot: #d4dbe6;
+      --ball-ink: var(--ink-muted);
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Outfit', sans-serif;
+      font-size: 21px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: var(--ball-ink);
+      background: radial-gradient(circle at 32% 28%, var(--bg-top) 0%, var(--bg-bot) 100%);
+      box-shadow: var(--shadow-ball);
+      position: relative;
+      user-select: none;
+      transition: transform 180ms var(--ease-out), opacity 180ms var(--ease-out);
+    }
+
+    .ball.is-empty {
+      background: var(--surface-muted);
+      border: 1.5px dashed var(--border-strong);
+      box-shadow: none;
+      color: var(--ink-muted);
+      font-size: 18px;
+      font-weight: 500;
+    }
+
+    .ball.is-rolling {
+      animation: ballPop 360ms var(--ease-out) both;
+    }
+
+    @keyframes ballPop {
+      0% {
+        opacity: 0;
+        transform: translateY(-18px) scale(0.76);
+      }
+      70% {
+        opacity: 1;
+        transform: translateY(3px) scale(1.04);
+      }
+      100% {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    .ball.band-1 { --bg-top: #ffd644; --bg-bot: var(--ball-y-dark); --ball-ink: var(--ball-y-ink); }
+    .ball.band-2 { --bg-top: #4b8bff; --bg-bot: var(--ball-b-dark); --ball-ink: var(--ball-b-ink); }
+    .ball.band-3 { --bg-top: #f25555; --bg-bot: var(--ball-r-dark); --ball-ink: var(--ball-r-ink); }
+    .ball.band-4 { --bg-top: #7c8696; --bg-bot: var(--ball-g-dark); --ball-ink: var(--ball-g-ink); }
+    .ball.band-5 { --bg-top: #34c769; --bg-bot: var(--ball-gr-dark); --ball-ink: var(--ball-gr-ink); }
+
+    .ball.is-bonus {
+      box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--border-strong), var(--shadow-ball);
+    }
+
+    .ball.is-sm {
+      width: 36px;
+      height: 36px;
+      font-size: 14px;
+      box-shadow: inset 0 -2px 4px rgba(0, 0, 0, 0.16), inset 0 2px 3px rgba(255, 255, 255, 0.28), 0 2px 4px rgba(16, 24, 40, 0.12);
+    }
+
+    .ball.is-xs {
+      width: 30px;
+      height: 30px;
+      font-size: 12px;
+      box-shadow: inset 0 -1px 3px rgba(0, 0, 0, 0.14), inset 0 1px 2px rgba(255, 255, 255, 0.26);
+    }
+
+    .ball.is-dim {
+      opacity: 0.28;
+      filter: grayscale(0.45);
+    }
+
+    .ball.is-match {
+      box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--accent), var(--shadow-ball);
+    }
+
+    .ball.is-locked-mark::after {
+      content: '고정';
+      position: absolute;
+      bottom: -16px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-family: 'IBM Plex Sans KR', sans-serif;
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--accent);
+      white-space: nowrap;
+    }
+
+    .draw-row.has-locks {
+      padding-bottom: 24px;
+    }
+
+    .row-metrics {
+      font-size: 13px;
+      color: var(--ink-secondary);
+      white-space: nowrap;
+      text-align: right;
+    }
+
+    .stage-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      padding-top: 20px;
+      border-top: 1px solid var(--border);
+    }
+
+    .stage-note {
+      font-size: 13px;
+      color: var(--ink-muted);
+    }
+
+    .stage-note strong {
+      color: var(--ink-secondary);
+      font-weight: 600;
+    }
+
+    .stage-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    /* Section Headers */
+    .section {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .section-head {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .section-title {
+      margin: 0;
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--ink);
+    }
+
+    .section-desc {
+      margin: 4px 0 0;
+      font-size: 14px;
+      color: var(--ink-secondary);
+    }
+
+    /* Two-column Workspace for Selector + Legend/Stats */
+    .two-col {
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.85fr);
+      gap: 24px;
+      align-items: stretch;
+    }
+
+    /* Number Grid 1–45 */
+    .pad-grid {
+      display: grid;
+      grid-template-columns: repeat(9, minmax(0, 1fr));
+      gap: 8px;
+      margin: 20px 0;
+    }
+
+    .pad-cell {
+      min-height: 44px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink);
+      font-family: 'Outfit', sans-serif;
+      font-size: 15px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background-color 140ms var(--ease-out), border-color 140ms var(--ease-out), color 140ms var(--ease-out), transform 120ms var(--ease-out);
+    }
+
+    .pad-cell:hover {
+      border-color: var(--border-strong);
+      background: var(--surface-muted);
+    }
+
+    .pad-cell:active {
+      transform: scale(0.96);
+    }
+
+    .pad-cell.state-include {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+
+    .pad-cell.state-exclude {
+      background: var(--danger-soft);
+      border-color: #efb4b4;
+      color: var(--danger);
+      text-decoration: line-through;
+    }
+
+    .pad-cell.state-manual {
+      background: #14532d;
+      border-color: #14532d;
+      color: #ffffff;
+    }
+
+    .pad-status {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      padding-top: 16px;
+      border-top: 1px solid var(--border);
+      font-size: 13px;
+      color: var(--ink-secondary);
+    }
+
+    .inline-msg {
+      min-height: 20px;
+      font-size: 13px;
+      color: var(--danger);
+      font-weight: 500;
+    }
+
+    .inline-msg.is-ok {
+      color: var(--ok);
+    }
+
+    /* Color Band Reference & Frequency Panel */
+    .band-list {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      margin-top: 16px;
+    }
+
+    .band-item {
+      display: grid;
+      grid-template-columns: 36px 86px minmax(0, 1fr) 44px;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .band-name {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--ink);
+      white-space: nowrap;
+    }
+
+    .band-sub {
+      display: block;
+      font-size: 12px;
+      font-weight: 400;
+      color: var(--ink-muted);
+    }
+
+    .bar-track {
+      height: 8px;
+      background: var(--surface-muted);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      transition: width 260ms var(--ease-out);
+    }
+
+    .bar-fill.band-1 { background: var(--ball-y); }
+    .bar-fill.band-2 { background: var(--ball-b); }
+    .bar-fill.band-3 { background: var(--ball-r); }
+    .bar-fill.band-4 { background: var(--ball-g); }
+    .bar-fill.band-5 { background: var(--ball-gr); }
+
+    .band-count {
+      font-size: 13px;
+      color: var(--ink-secondary);
+      text-align: right;
+      white-space: nowrap;
+    }
+
+    .divider {
+      height: 1px;
+      background: var(--border);
+      margin: 22px 0;
+    }
+
+    .hot-numbers {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .hot-label {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .hot-row {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .hot-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+      color: var(--ink-secondary);
+    }
+
+    /* Compare Winning Numbers Bar */
+    .compare-bar {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      padding-bottom: 20px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .compare-inputs {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .num-input {
+      width: 48px;
+      height: 44px;
+      text-align: center;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      background: var(--surface);
+      color: var(--ink);
+      font-family: 'Outfit', sans-serif;
+      font-size: 16px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      -moz-appearance: textfield;
+    }
+
+    .num-input::-webkit-outer-spin-button,
+    .num-input::-webkit-inner-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+
+    .num-input:focus {
+      border-color: var(--accent);
+      outline: 2px solid rgba(29, 45, 80, 0.16);
+      outline-offset: 0;
+    }
+
+    .num-input.is-bonus {
+      border-style: dashed;
+    }
+
+    .compare-label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ink-secondary);
+      margin-bottom: 8px;
+    }
+
+    /* History Table/List */
+    .history-list {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .history-item {
+      display: grid;
+      grid-template-columns: 112px minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 16px;
+      padding: 14px 0;
+      border-bottom: 1px solid #eef0f4;
+    }
+
+    .history-item:last-child {
+      border-bottom: 0;
+    }
+
+    .history-meta {
+      font-size: 12px;
+      color: var(--ink-muted);
+      line-height: 1.45;
+    }
+
+    .history-meta strong {
+      display: block;
+      font-size: 13px;
+      color: var(--ink);
+      font-weight: 600;
+    }
+
+    .history-balls {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .history-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      white-space: nowrap;
+    }
+
+    .match-result {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--ink-secondary);
+      min-width: 84px;
+      text-align: right;
+    }
+
+    .match-result.is-win {
+      color: var(--accent);
+    }
+
+    .empty-state {
+      padding: 40px 16px;
+      text-align: center;
+      color: var(--ink-muted);
+      font-size: 14px;
+    }
+
+    /* Footer */
+    .footer {
+      border-top: 1px solid var(--border);
+      padding: 28px 24px 40px;
+      color: var(--ink-muted);
+      font-size: 13px;
+    }
+
+    .footer-inner {
+      max-width: 1120px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    /* Responsive */
+    @media (max-width: 960px) {
+      .two-col {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      .draw-row {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 12px;
+      }
+      .row-metrics {
+        text-align: left;
+      }
+      .history-item {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 10px;
+      }
+      .history-right {
+        justify-content: space-between;
+      }
+      .match-result {
+        text-align: left;
+      }
+    }
+
+    @media (max-width: 720px) {
+      .topbar-inner {
+        padding: 0 16px;
+        gap: 16px;
+      }
+      .nav {
+        display: none;
+      }
+      .container {
+        padding: 24px 16px 56px;
+        gap: 36px;
+      }
+      .panel {
+        padding: 20px 16px;
+      }
+      .ball {
+        width: 44px;
+        height: 44px;
+        font-size: 17px;
+      }
+      .pad-grid {
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+      }
+      .stage-actions {
+        width: 100%;
+      }
+      .stage-actions .btn-primary {
+        flex: 1;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a href="#draw" class="brand">로또 6/45</a>
+      <nav class="nav" aria-label="주요 메뉴">
+        <a href="#draw">번호 추첨</a>
+        <a href="#selector">번호판 선택</a>
+        <a href="#colors">색상 기준</a>
+        <a href="#history">추첨 기록</a>
+      </nav>
+      <button type="button" class="btn btn-primary btn-sm" id="quickDrawTopBtn">빠른 추첨</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Main Draw Section -->
+    <section id="draw" class="hero-grid" aria-labelledby="hero-title">
+      <div class="hero-header">
+        <div>
+          <h1 id="hero-title" class="hero-title">로또 6/45 번호 추첨기</h1>
+          <p class="hero-sub">1부터 45까지 암호학적 난수로 공정하게 추첨합니다. 원하는 고정수·제외수를 지정하고 추첨 기록과 간편 대조까지 바로 확인하세요.</p>
+        </div>
+        <div class="hero-meta tabular" id="heroMeta">
+          <span>6개 번호 + 보너스</span>
+          <span aria-hidden="true">·</span>
+          <span>Space 키 추첨</span>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="stage-toolbar">
+          <div class="toolbar-group">
+            <div class="segmented" role="group" aria-label="게임 수 선택">
+              <button type="button" data-count="1" aria-pressed="true">1게임</button>
+              <button type="button" data-count="3" aria-pressed="false">3게임</button>
+              <button type="button" data-count="5" aria-pressed="false">5게임</button>
+            </div>
+          </div>
+
+          <div class="toolbar-group">
+            <button type="button" class="toggle-btn" id="bonusToggle" aria-pressed="true">
+              <span>보너스 번호</span>
+              <span class="toggle-indicator" aria-hidden="true"></span>
+            </button>
+            <button type="button" class="toggle-btn" id="soundToggle" aria-pressed="true">
+              <span>효과음</span>
+              <span class="toggle-indicator" aria-hidden="true"></span>
+            </button>
+          </div>
+        </div>
+
+        <div class="stage-body" id="stageBody" aria-live="polite"></div>
+
+        <div class="stage-footer">
+          <div class="stage-note" id="poolSummary">
+            추첨 가능 번호 <strong>45개</strong> · 고정수 0 · 제외수 0
+          </div>
+          <div class="stage-actions">
+            <button type="button" class="btn btn-ghost" id="resetStageBtn">초기화</button>
+            <button type="button" class="btn btn-secondary" id="copyStageBtn" disabled>번호 복사</button>
+            <button type="button" class="btn btn-primary btn-lg" id="drawBtn">번호 추첨하기</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Selector + Color Band / Stats -->
+    <section class="two-col">
+      <div id="selector" class="panel" style="display:flex; flex-direction:column;">
+        <div class="section-head">
+          <div>
+            <h2 class="section-title">번호판 선택</h2>
+            <p class="section-desc">고정수(최대 5개)나 제외수를 지정하거나 직접 6개를 선택하세요.</p>
+          </div>
+        </div>
+
+        <div style="margin-top:16px; display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;">
+          <div class="segmented" role="group" aria-label="번호판 모드">
+            <button type="button" data-pad-mode="include" aria-pressed="true">고정수 지정</button>
+            <button type="button" data-pad-mode="exclude" aria-pressed="false">제외수 지정</button>
+            <button type="button" data-pad-mode="manual" aria-pressed="false">직접 선택</button>
+          </div>
+          <button type="button" class="btn btn-ghost btn-sm" id="clearPadBtn">선택 초기화</button>
+        </div>
+
+        <div class="pad-grid" id="numberPad" role="group" aria-label="1번부터 45번 번호판"></div>
+
+        <div class="inline-msg" id="padMessage" role="status" aria-live="polite"></div>
+
+        <div class="pad-status" style="margin-top:auto;">
+          <div class="tabular" id="padSummary">고정수 0 / 5 · 제외수 0 · 직접 선택 0 / 6</div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button type="button" class="btn btn-secondary btn-sm" id="saveManualBtn" style="display:none;">수동 번호 등록</button>
+            <button type="button" class="btn btn-primary btn-sm" id="applyAndDrawBtn">설정으로 추첨하기</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="colors" class="panel" style="display:flex; flex-direction:column;">
+        <div>
+          <h2 class="section-title">색상 기준 및 출현 현황</h2>
+          <p class="section-desc">저장된 추첨 기록을 바탕으로 구간별 비율을 집계합니다.</p>
+        </div>
+
+        <div class="band-list" id="bandList"></div>
+
+        <div class="divider"></div>
+
+        <div class="hot-numbers">
+          <div class="hot-label" id="freqHeading">자주 나온 번호</div>
+          <div class="hot-row" id="hotNumbers">
+            <span style="font-size:13px; color:var(--ink-muted);">번호를 추첨하면 실제 출현 빈도가 여기에 표시됩니다.</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- History & Compare -->
+    <section id="history" class="section" aria-labelledby="history-title">
+      <div class="section-head">
+        <div>
+          <h2 id="history-title" class="section-title">추첨 기록 및 번호 대조</h2>
+          <p class="section-desc tabular" id="historySubtitle">저장된 기록 0게임 · 브라우저에 자동 저장됩니다.</p>
+        </div>
+        <div style="display:flex; align-items:center; gap:8px;" id="clearHistoryWrap">
+          <button type="button" class="btn btn-secondary btn-sm" id="copyAllHistoryBtn" disabled>전체 복사</button>
+          <button type="button" class="btn btn-danger-ghost btn-sm" id="clearHistoryBtn" disabled>전체 삭제</button>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="compare-bar">
+          <div>
+            <span class="compare-label">당첨 번호 대조 (선택 입력)</span>
+            <div class="compare-inputs" id="compareInputs">
+              <input class="num-input" type="number" min="1" max="45" inputmode="numeric" aria-label="당첨 번호 1" placeholder="1" data-slot="0" />
+              <input class="num-input" type="number" min="1" max="45" inputmode="numeric" aria-label="당첨 번호 2" placeholder="2" data-slot="1" />
+              <input class="num-input" type="number" min="1" max="45" inputmode="numeric" aria-label="당첨 번호 3" placeholder="3" data-slot="2" />
+              <input class="num-input" type="number" min="1" max="45" inputmode="numeric" aria-label="당첨 번호 4" placeholder="4" data-slot="3" />
+              <input class="num-input" type="number" min="1" max="45" inputmode="numeric" aria-label="당첨 번호 5" placeholder="5" data-slot="4" />
+              <input class="num-input" type="number" min="1" max="45" inputmode="numeric" aria-label="당첨 번호 6" placeholder="6" data-slot="5" />
+              <span class="ball-plus" aria-hidden="true">+</span>
+              <input class="num-input is-bonus" type="number" min="1" max="45" inputmode="numeric" aria-label="보너스 번호" placeholder="보" data-slot="6" />
+            </div>
+          </div>
+          <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+            <button type="button" class="btn btn-ghost btn-sm" id="clearCompareBtn">대조 초기화</button>
+            <button type="button" class="btn btn-secondary btn-sm" id="randomCompareBtn">임의 당첨번호</button>
+          </div>
+        </div>
+
+        <div class="inline-msg" id="compareMessage" style="margin-top:10px;" role="status" aria-live="polite"></div>
+
+        <div class="history-list" id="historyList"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="footer-inner">
+      <span>로또 6/45 번호 추첨기</span>
+      <span>본 사이트의 번호는 무작위 난수로 생성되며 실제 당첨을 보장하지 않습니다.</span>
+    </div>
+  </footer>
+
+  <script>
+    (() => {
+      const STORAGE_KEY = 'lotto645_history_v1';
+      const MAX_HISTORY = 50;
+
+      const BANDS = [
+        { id: 1, label: '1–10', name: '노랑', sample: 7 },
+        { id: 2, label: '11–20', name: '파랑', sample: 15 },
+        { id: 3, label: '21–30', name: '빨강', sample: 24 },
+        { id: 4, label: '31–40', name: '회색', sample: 36 },
+        { id: 5, label: '41–45', name: '초록', sample: 43 }
+      ];
+
+      const state = {
+        gameCount: 1,
+        includeBonus: true,
+        soundEnabled: true,
+        padMode: 'include', // 'include' | 'exclude' | 'manual'
+        included: new Set(),
+        excluded: new Set(),
+        manual: new Set(),
+        currentGames: [],
+        history: [],
+        winningMain: [],
+        winningBonus: null,
+        isDrawing: false,
+        drawTimers: [],
+        confirmClearHistory: false
+      };
+
+      let audioCtx = null;
+
+      function getBand(num) {
+        if (num <= 10) return 1;
+        if (num <= 20) return 2;
+        if (num <= 30) return 3;
+        if (num <= 40) return 4;
+        return 5;
+      }
+
+      function cryptoRandInt(max) {
+        const arr = new Uint32Array(1);
+        const limit = Math.floor(0xffffffff / max) * max;
+        let x;
+        do {
+          crypto.getRandomValues(arr);
+          x = arr[0];
+        } while (x >= limit);
+        return x % max;
+      }
+
+      function shuffle(list) {
+        const copy = list.slice();
+        for (let i = copy.length - 1; i > 0; i--) {
+          const j = cryptoRandInt(i + 1);
+          [copy[i], copy[j]] = [copy[j], copy[i]];
+        }
+        return copy;
+      }
+
+      function playTone(freq, duration = 0.08, gainValue = 0.06, delay = 0) {
+        if (!state.soundEnabled) return;
+        try {
+          if (!audioCtx) {
+            const Ctx = window.AudioContext || window.webkitAudioContext;
+            if (!Ctx) return;
+            audioCtx = new Ctx();
+          }
+          if (audioCtx.state === 'suspended') {
+            audioCtx.resume().catch(() => {});
+          }
+          const now = audioCtx.currentTime + delay;
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, now);
+          gain.gain.setValueAtTime(0.0001, now);
+          gain.gain.exponentialRampToValueAtTime(gainValue, now + 0.01);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + duration + 0.02);
+        } catch {
+          // Audio unavailable
+        }
+      }
+
+      function loadHistory() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return [];
+          const parsed = JSON.parse(raw);
+          if (!Array.isArray(parsed)) return [];
+          return parsed.filter(
+            (g) => g && Array.isArray(g.numbers) && g.numbers.length === 6
+          );
+        } catch {
+          return [];
+        }
+      }
+
+      function saveHistory() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state.history.slice(0, MAX_HISTORY)));
+        } catch {
+          // Ignore storage quota issues
+        }
+      }
+
+      function formatTime(iso) {
+        const d = new Date(iso);
+        if (Number.isNaN(d.getTime())) return '';
+        const mm = String(d.getMonth() + 1).padStart(2, '0');
+        const dd = String(d.getDate()).padStart(2, '0');
+        const hh = String(d.getHours()).padStart(2, '0');
+        const mi = String(d.getMinutes()).padStart(2, '0');
+        return `${mm}.${dd} ${hh}:${mi}`;
+      }
+
+      function calcMetrics(numbers) {
+        const sum = numbers.reduce((a, b) => a + b, 0);
+        const odd = numbers.filter((n) => n % 2 === 1).length;
+        const even = numbers.length - odd;
+        const low = numbers.filter((n) => n <= 22).length;
+        const high = numbers.length - low;
+        let hasSeq = false;
+        for (let i = 1; i < numbers.length; i++) {
+          if (numbers[i] - numbers[i - 1] === 1) {
+            hasSeq = true;
+            break;
+          }
+        }
+        return { sum, odd, even, low, high, hasSeq };
+      }
+
+      function generateOneGame() {
+        const locked = Array.from(state.included).sort((a, b) => a - b);
+        const pool = [];
+        for (let n = 1; n <= 45; n++) {
+          if (!state.included.has(n) && !state.excluded.has(n)) {
+            pool.push(n);
+          }
+        }
+        const need = 6 - locked.length;
+        const shuffled = shuffle(pool);
+        const picked = shuffled.slice(0, need);
+        const numbers = locked.concat(picked).sort((a, b) => a - b);
+        const bonus = state.includeBonus && shuffled.length > need ? shuffled[need] : null;
+        return {
+          id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+          numbers,
+          bonus,
+          locked,
+          mode: locked.length > 0 ? '반자동' : '자동',
+          createdAt: new Date().toISOString()
+        };
+      }
+
+      function getAvailableCount() {
+        let count = 0;
+        for (let n = 1; n <= 45; n++) {
+          if (!state.excluded.has(n)) count++;
+        }
+        return count;
+      }
+
+      function createBallEl(num, { size = '', isBonus = false, isEmpty = false, isLocked = false, isDim = false, isMatch = false, rolling = false } = {}) {
+        const span = document.createElement('span');
+        span.className = 'ball';
+        if (size) span.classList.add(`is-${size}`);
+        if (isEmpty) {
+          span.classList.add('is-empty');
+          span.textContent = '?';
+          return span;
+        }
+        span.classList.add(`band-${getBand(num)}`);
+        if (isBonus) span.classList.add('is-bonus');
+        if (isLocked) span.classList.add('is-locked-mark');
+        if (isDim) span.classList.add('is-dim');
+        if (isMatch) span.classList.add('is-match');
+        if (rolling) span.classList.add('is-rolling');
+        span.textContent = String(num);
+        return span;
+      }
+
+      function stopDrawTimers() {
+        state.drawTimers.forEach((id) => clearTimeout(id));
+        state.drawTimers = [];
+        state.isDrawing = false;
+      }
+
+      function renderEmptyStage() {
+        const stage = document.getElementById('stageBody');
+        stage.innerHTML = '';
+        for (let i = 0; i < state.gameCount; i++) {
+          const row = document.createElement('div');
+          row.className = 'draw-row';
+
+          const label = document.createElement('div');
+          label.className = 'row-label';
+          label.innerHTML = `${String.fromCharCode(65 + i)} 게임<span>대기 중</span>`;
+
+          const track = document.createElement('div');
+          track.className = 'balls-track';
+          for (let j = 0; j < 6; j++) {
+            track.appendChild(createBallEl(0, { isEmpty: true }));
+          }
+          if (state.includeBonus) {
+            const plus = document.createElement('span');
+            plus.className = 'ball-plus';
+            plus.textContent = '+';
+            track.appendChild(plus);
+            track.appendChild(createBallEl(0, { isEmpty: true }));
+          }
+
+          const metrics = document.createElement('div');
+          metrics.className = 'row-metrics tabular';
+          metrics.textContent = '합계 — · 홀짝 —';
+
+          row.append(label, track, metrics);
+          stage.appendChild(row);
+        }
+        document.getElementById('copyStageBtn').disabled = true;
+      }
+
+      function renderGamesOnStage(games, { animate = false } = {}) {
+        stopDrawTimers();
+        const stage = document.getElementById('stageBody');
+        stage.innerHTML = '';
+
+        const totalSlots = games.reduce((acc, g) => acc + 6 + (g.bonus != null ? 1 : 0), 0);
+        const stepMs = games.length === 1 ? 110 : games.length === 3 ? 48 : 30;
+        const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const shouldAnimate = animate && !reduced;
+
+        if (shouldAnimate) {
+          state.isDrawing = true;
+        }
+
+        let revealIndex = 0;
+
+        games.forEach((game, rowIdx) => {
+          const hasLocks = game.locked && game.locked.length > 0;
+          const row = document.createElement('div');
+          row.className = hasLocks ? 'draw-row has-locks' : 'draw-row';
+
+          const label = document.createElement('div');
+          label.className = 'row-label';
+          label.innerHTML = `${String.fromCharCode(65 + rowIdx)} 게임<span>${game.mode}</span>`;
+
+          const track = document.createElement('div');
+          track.className = 'balls-track';
+
+          const metrics = document.createElement('div');
+          metrics.className = 'row-metrics tabular';
+
+          const m = calcMetrics(game.numbers);
+          const metricText = `합계 ${m.sum} · 홀짝 ${m.odd}:${m.even} · 저고 ${m.low}:${m.high}`;
+
+          if (!shouldAnimate) {
+            game.numbers.forEach((num) => {
+              const isLocked = game.locked && game.locked.includes(num);
+              track.appendChild(createBallEl(num, { isLocked }));
+            });
+            if (game.bonus != null) {
+              const plus = document.createElement('span');
+              plus.className = 'ball-plus';
+              plus.textContent = '+';
+              track.appendChild(plus);
+              track.appendChild(createBallEl(game.bonus, { isBonus: true }));
+            }
+            metrics.textContent = metricText;
+          } else {
+            const slotNodes = [];
+            game.numbers.forEach((num) => {
+              const placeholder = createBallEl(0, { isEmpty: true });
+              track.appendChild(placeholder);
+              slotNodes.push({
+                node: placeholder,
+                num,
+                isBonus: false,
+                isLocked: game.locked && game.locked.includes(num)
+              });
+            });
+            if (game.bonus != null) {
+              const plus = document.createElement('span');
+              plus.className = 'ball-plus';
+              plus.textContent = '+';
+              track.appendChild(plus);
+              const placeholder = createBallEl(0, { isEmpty: true });
+              track.appendChild(placeholder);
+              slotNodes.push({ node: placeholder, num: game.bonus, isBonus: true, isLocked: false });
+            }
+            metrics.textContent = '추첨 중...';
+
+            slotNodes.forEach((slot, idx) => {
+              const myIdx = revealIndex++;
+              const timer = setTimeout(() => {
+                const real = createBallEl(slot.num, {
+                  isBonus: slot.isBonus,
+                  isLocked: slot.isLocked,
+                  rolling: true
+                });
+                slot.node.replaceWith(real);
+                const freq = slot.isBonus ? 660 : 340 + (myIdx % 6) * 48;
+                playTone(freq, slot.isBonus ? 0.16 : 0.08, slot.isBonus ? 0.08 : 0.05);
+
+                if (idx === slotNodes.length - 1) {
+                  metrics.textContent = metricText;
+                }
+                if (myIdx === totalSlots - 1) {
+                  state.isDrawing = false;
+                  playTone(784, 0.18, 0.05, 0.06);
+                }
+              }, myIdx * stepMs);
+              state.drawTimers.push(timer);
+            });
+          }
+
+          row.append(label, track, metrics);
+          stage.appendChild(row);
+        });
+
+        document.getElementById('copyStageBtn').disabled = games.length === 0;
+      }
+
+      function runDraw({ instant = false } = {}) {
+        const available = getAvailableCount();
+        const needPool = state.includeBonus ? 7 : 6;
+        if (available < needPool) {
+          showPadMessage(`제외수가 너무 많습니다. 최소 ${needPool}개의 추첨 가능 번호가 필요합니다.`);
+          document.getElementById('selector').scrollIntoView({ behavior: 'smooth', block: 'center' });
+          return;
+        }
+        clearPadMessage();
+
+        const games = [];
+        for (let i = 0; i < state.gameCount; i++) {
+          games.push(generateOneGame());
+        }
+        state.currentGames = games;
+        state.history = games.concat(state.history).slice(0, MAX_HISTORY);
+        saveHistory();
+
+        renderGamesOnStage(games, { animate: !instant });
+        renderHistory();
+        renderStats();
+      }
+
+      function updatePoolSummary() {
+        const available = getAvailableCount();
+        const el = document.getElementById('poolSummary');
+        el.innerHTML = `추첨 가능 번호 <strong>${available}개</strong> · 고정수 ${state.included.size} · 제외수 ${state.excluded.size}`;
+        document.getElementById('padSummary').textContent =
+          `고정수 ${state.included.size} / 5 · 제외수 ${state.excluded.size} · 직접 선택 ${state.manual.size} / 6`;
+        document.getElementById('saveManualBtn').style.display =
+          state.padMode === 'manual' ? 'inline-flex' : 'none';
+      }
+
+      function showPadMessage(text, isOk = false) {
+        const el = document.getElementById('padMessage');
+        el.textContent = text;
+        el.classList.toggle('is-ok', isOk);
+      }
+
+      function clearPadMessage() {
+        showPadMessage('');
+      }
+
+      function renderPad() {
+        const pad = document.getElementById('numberPad');
+        pad.innerHTML = '';
+        for (let n = 1; n <= 45; n++) {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'pad-cell';
+          btn.textContent = String(n);
+          btn.dataset.num = String(n);
+
+          if (state.padMode === 'manual') {
+            if (state.manual.has(n)) {
+              btn.classList.add('state-manual');
+              btn.setAttribute('aria-pressed', 'true');
+              btn.setAttribute('aria-label', `${n}번 직접 선택됨`);
+            } else {
+              btn.setAttribute('aria-pressed', 'false');
+              btn.setAttribute('aria-label', `${n}번`);
+            }
+          } else {
+            if (state.included.has(n)) {
+              btn.classList.add('state-include');
+              btn.setAttribute('aria-pressed', 'true');
+              btn.setAttribute('aria-label', `${n}번 고정수`);
+            } else if (state.excluded.has(n)) {
+              btn.classList.add('state-exclude');
+              btn.setAttribute('aria-pressed', 'true');
+              btn.setAttribute('aria-label', `${n}번 제외수`);
+            } else {
+              btn.setAttribute('aria-pressed', 'false');
+              btn.setAttribute('aria-label', `${n}번`);
+            }
+          }
+
+          btn.addEventListener('click', () => handlePadClick(n));
+          pad.appendChild(btn);
+        }
+        updatePoolSummary();
+      }
+
+      function handlePadClick(n) {
+        clearPadMessage();
+        if (state.padMode === 'include') {
+          if (state.included.has(n)) {
+            state.included.delete(n);
+          } else {
+            if (state.included.size >= 5) {
+              showPadMessage('고정수는 최대 5개까지 선택할 수 있습니다.');
+              return;
+            }
+            state.excluded.delete(n);
+            state.included.add(n);
+          }
+        } else if (state.padMode === 'exclude') {
+          if (state.excluded.has(n)) {
+            state.excluded.delete(n);
+          } else {
+            const minPool = state.includeBonus ? 7 : 6;
+            if (getAvailableCount() <= minPool) {
+              showPadMessage(`추첨을 위해 최소 ${minPool}개의 번호를 남겨두어야 합니다.`);
+              return;
+            }
+            state.included.delete(n);
+            state.excluded.add(n);
+          }
+        } else {
+          if (state.manual.has(n)) {
+            state.manual.delete(n);
+          } else {
+            if (state.manual.size >= 6) {
+              showPadMessage('직접 선택은 6개까지만 가능합니다.');
+              return;
+            }
+            state.manual.add(n);
+          }
+        }
+        playTone(420 + n * 6, 0.04, 0.03);
+        renderPad();
+      }
+
+      function registerManualGame() {
+        if (state.manual.size !== 6) {
+          showPadMessage('직접 선택 번호를 6개 모두 선택해 주세요.');
+          return;
+        }
+        const numbers = Array.from(state.manual).sort((a, b) => a - b);
+        const game = {
+          id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+          numbers,
+          bonus: null,
+          locked: [],
+          mode: '수동',
+          createdAt: new Date().toISOString()
+        };
+        state.currentGames = [game];
+        state.history = [game].concat(state.history).slice(0, MAX_HISTORY);
+        saveHistory();
+        renderGamesOnStage([game], { animate: false });
+        renderHistory();
+        renderStats();
+        showPadMessage('수동 번호가 등록되고 기록에 저장되었습니다.', true);
+        playTone(587, 0.12, 0.05);
+      }
+
+      function evaluateRank(numbers) {
+        if (state.winningMain.length !== 6) return null;
+        const winSet = new Set(state.winningMain);
+        const hits = numbers.filter((n) => winSet.has(n)).length;
+        const bonusHit = state.winningBonus != null && numbers.includes(state.winningBonus);
+        let label = `${hits}개 일치 · 낙첨`;
+        let isWin = false;
+        if (hits === 6) {
+          label = '1등 (6개 일치)';
+          isWin = true;
+        } else if (hits === 5 && bonusHit) {
+          label = '2등 (5개+보너스)';
+          isWin = true;
+        } else if (hits === 5) {
+          label = '3등 (5개 일치)';
+          isWin = true;
+        } else if (hits === 4) {
+          label = '4등 (4개 일치)';
+          isWin = true;
+        } else if (hits === 3) {
+          label = '5등 (3개 일치)';
+          isWin = true;
+        }
+        return { hits, bonusHit, label, isWin, winSet };
+      }
+
+      function renderStats() {
+        const bandCounts = [0, 0, 0, 0, 0];
+        const freq = new Map();
+        state.history.forEach((g) => {
+          g.numbers.forEach((n) => {
+            bandCounts[getBand(n) - 1] += 1;
+            freq.set(n, (freq.get(n) || 0) + 1);
+          });
+        });
+        const total = bandCounts.reduce((a, b) => a + b, 0);
+
+        const list = document.getElementById('bandList');
+        list.innerHTML = '';
+        BANDS.forEach((band, idx) => {
+          const count = bandCounts[idx];
+          const pct = total > 0 ? Math.round((count / total) * 100) : 0;
+
+          const item = document.createElement('div');
+          item.className = 'band-item';
+
+          const ball = createBallEl(band.sample, { size: 'sm' });
+
+          const info = document.createElement('div');
+          info.className = 'band-name tabular';
+          info.innerHTML = `${band.label}<span class="band-sub">${band.name} 계열</span>`;
+
+          const track = document.createElement('div');
+          track.className = 'bar-track';
+          const fill = document.createElement('div');
+          fill.className = `bar-fill band-${band.id}`;
+          fill.style.width = `${pct}%`;
+          track.appendChild(fill);
+
+          const num = document.createElement('div');
+          num.className = 'band-count tabular';
+          num.textContent = total > 0 ? `${pct}%` : '—';
+
+          item.append(ball, info, track, num);
+          list.appendChild(item);
+        });
+
+        const hotEl = document.getElementById('hotNumbers');
+        hotEl.innerHTML = '';
+        const heading = document.getElementById('freqHeading');
+        if (total === 0) {
+          heading.textContent = '자주 나온 번호';
+          hotEl.innerHTML = '<span style="font-size:13px; color:var(--ink-muted);">번호를 추첨하면 실제 출현 빈도가 여기에 표시됩니다.</span>';
+          return;
+        }
+        heading.textContent = `자주 나온 번호 (총 ${state.history.length}게임 기준)`;
+        const top = Array.from(freq.entries())
+          .sort((a, b) => b[1] - a[1] || a[0] - b[0])
+          .slice(0, 6);
+
+        top.forEach(([num, cnt]) => {
+          const chip = document.createElement('span');
+          chip.className = 'hot-chip tabular';
+          chip.appendChild(createBallEl(num, { size: 'xs' }));
+          const t = document.createElement('span');
+          t.textContent = `${cnt}회`;
+          chip.appendChild(t);
+          hotEl.appendChild(chip);
+        });
+      }
+
+      function renderHistory() {
+        const list = document.getElementById('historyList');
+        const subtitle = document.getElementById('historySubtitle');
+        const copyAllBtn = document.getElementById('copyAllHistoryBtn');
+        const clearBtn = document.getElementById('clearHistoryBtn');
+
+        subtitle.textContent = `저장된 기록 ${state.history.length}게임 · 브라우저에 자동 저장됩니다.`;
+        copyAllBtn.disabled = state.history.length === 0;
+        clearBtn.disabled = state.history.length === 0;
+
+        if (!state.confirmClearHistory) {
+          clearBtn.textContent = '전체 삭제';
+        }
+
+        list.innerHTML = '';
+        if (state.history.length === 0) {
+          const empty = document.createElement('div');
+          empty.className = 'empty-state';
+          empty.textContent = '아직 저장된 추첨 기록이 없습니다. 상단의 번호 추첨하기 버튼을 눌러 시작해 보세요.';
+          list.appendChild(empty);
+          return;
+        }
+
+        state.history.forEach((game) => {
+          const item = document.createElement('div');
+          item.className = 'history-item';
+
+          const meta = document.createElement('div');
+          meta.className = 'history-meta tabular';
+          meta.innerHTML = `<strong>${game.mode}</strong>${formatTime(game.createdAt)}`;
+
+          const compare = evaluateRank(game.numbers);
+
+          const balls = document.createElement('div');
+          balls.className = 'history-balls';
+          game.numbers.forEach((n) => {
+            const isMatch = compare ? compare.winSet.has(n) : false;
+            const isDim = compare ? !compare.winSet.has(n) : false;
+            balls.appendChild(createBallEl(n, { size: 'sm', isMatch, isDim }));
+          });
+          if (game.bonus != null) {
+            const plus = document.createElement('span');
+            plus.className = 'ball-plus';
+            plus.style.fontSize = '15px';
+            plus.textContent = '+';
+            balls.appendChild(plus);
+            balls.appendChild(createBallEl(game.bonus, { size: 'sm', isBonus: true }));
+          }
+
+          const right = document.createElement('div');
+          right.className = 'history-right';
+
+          const res = document.createElement('span');
+          res.className = 'match-result tabular';
+          if (compare) {
+            res.textContent = compare.label;
+            if (compare.isWin) res.classList.add('is-win');
+          } else {
+            const m = calcMetrics(game.numbers);
+            res.textContent = `합 ${m.sum} · ${m.odd}:${m.even}`;
+          }
+
+          const copyBtn = document.createElement('button');
+          copyBtn.type = 'button';
+          copyBtn.className = 'btn btn-ghost btn-sm';
+          copyBtn.textContent = '복사';
+          copyBtn.addEventListener('click', () => copyText(formatGameLine(game), copyBtn));
+
+          const delBtn = document.createElement('button');
+          delBtn.type = 'button';
+          delBtn.className = 'btn btn-ghost btn-sm';
+          delBtn.textContent = '삭제';
+          delBtn.addEventListener('click', () => {
+            state.history = state.history.filter((g) => g.id !== game.id);
+            saveHistory();
+            renderHistory();
+            renderStats();
+          });
+
+          right.append(res, copyBtn, delBtn);
+          item.append(meta, balls, right);
+          list.appendChild(item);
+        });
+      }
+
+      function formatGameLine(game) {
+        const nums = game.numbers.map((n) => String(n).padStart(2, '0')).join(', ');
+        return game.bonus != null
+          ? `[${game.mode}] ${nums} + 보너스 ${String(game.bonus).padStart(2, '0')}`
+          : `[${game.mode}] ${nums}`;
+      }
+
+      async function copyText(text, btn) {
+        const original = btn.textContent;
+        try {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            await navigator.clipboard.writeText(text);
+          } else {
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand('copy');
+            ta.remove();
+          }
+          btn.textContent = '복사됨';
+        } catch {
+          btn.textContent = '실패';
+        }
+        setTimeout(() => {
+          btn.textContent = original;
+        }, 1200);
+      }
+
+      function readCompareInputs() {
+        const inputs = Array.from(document.querySelectorAll('#compareInputs .num-input'));
+        const msgEl = document.getElementById('compareMessage');
+        msgEl.textContent = '';
+
+        const mainRaw = inputs.slice(0, 6).map((el) => el.value.trim());
+        const bonusRaw = inputs[6].value.trim();
+
+        const filledMain = mainRaw.filter(Boolean);
+        if (filledMain.length === 0 && !bonusRaw) {
+          state.winningMain = [];
+          state.winningBonus = null;
+          renderHistory();
+          return;
+        }
+
+        const parsedMain = [];
+        const seen = new Set();
+        for (const s of filledMain) {
+          const n = Number(s);
+          if (!Number.isInteger(n) || n < 1 || n > 45) {
+            msgEl.textContent = '1부터 45 사이의 정수만 입력해 주세요.';
+            state.winningMain = [];
+            renderHistory();
+            return;
+          }
+          if (seen.has(n)) {
+            msgEl.textContent = '당첨 번호는 중복 없이 입력해 주세요.';
+            state.winningMain = [];
+            renderHistory();
+            return;
+          }
+          seen.add(n);
+          parsedMain.push(n);
+        }
+
+        let bonus = null;
+        if (bonusRaw) {
+          const bn = Number(bonusRaw);
+          if (!Number.isInteger(bn) || bn < 1 || bn > 45) {
+            msgEl.textContent = '보너스 번호는 1부터 45 사이로 입력해 주세요.';
+            state.winningBonus = null;
+            renderHistory();
+            return;
+          }
+          if (seen.has(bn)) {
+            msgEl.textContent = '보너스 번호는 당첨 번호와 중복될 수 없습니다.';
+            state.winningBonus = null;
+            renderHistory();
+            return;
+          }
+          bonus = bn;
+        }
+
+        state.winningMain = parsedMain.length === 6 ? parsedMain : [];
+        state.winningBonus = bonus;
+        renderHistory();
+      }
+
+      // Wire events
+      function init() {
+        state.history = loadHistory();
+
+        // Game count segmented buttons
+        document.querySelectorAll('[data-count]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.gameCount = Number(btn.dataset.count);
+            document.querySelectorAll('[data-count]').forEach((b) => {
+              b.setAttribute('aria-pressed', String(b === btn));
+            });
+            if (state.currentGames.length === 0) {
+              renderEmptyStage();
+            }
+          });
+        });
+
+        // Toggles
+        const bonusToggle = document.getElementById('bonusToggle');
+        bonusToggle.addEventListener('click', () => {
+          state.includeBonus = !state.includeBonus;
+          bonusToggle.setAttribute('aria-pressed', String(state.includeBonus));
+          if (state.currentGames.length === 0) {
+            renderEmptyStage();
+          }
+          document.getElementById('heroMeta').innerHTML = state.includeBonus
+            ? '<span>6개 번호 + 보너스</span><span aria-hidden="true">·</span><span>Space 키 추첨</span>'
+            : '<span>6개 번호 추첨</span><span aria-hidden="true">·</span><span>Space 키 추첨</span>';
+        });
+
+        const soundToggle = document.getElementById('soundToggle');
+        soundToggle.addEventListener('click', () => {
+          state.soundEnabled = !state.soundEnabled;
+          soundToggle.setAttribute('aria-pressed', String(state.soundEnabled));
+          if (state.soundEnabled) playTone(520, 0.08, 0.04);
+        });
+
+        // Draw actions
+        document.getElementById('drawBtn').addEventListener('click', () => runDraw({ instant: false }));
+        document.getElementById('quickDrawTopBtn').addEventListener('click', () => {
+          document.getElementById('draw').scrollIntoView({ behavior: 'smooth', block: 'start' });
+          runDraw({ instant: true });
+        });
+        document.getElementById('applyAndDrawBtn').addEventListener('click', () => {
+          if (state.padMode === 'manual') {
+            registerManualGame();
+            document.getElementById('draw').scrollIntoView({ behavior: 'smooth', block: 'start' });
+            return;
+          }
+          document.getElementById('draw').scrollIntoView({ behavior: 'smooth', block: 'start' });
+          runDraw({ instant: false });
+        });
+        document.getElementById('resetStageBtn').addEventListener('click', () => {
+          stopDrawTimers();
+          state.currentGames = [];
+          renderEmptyStage();
+        });
+        document.getElementById('copyStageBtn').addEventListener('click', (e) => {
+          if (state.currentGames.length === 0) return;
+          const text = state.currentGames.map((g, i) => `${String.fromCharCode(65 + i)} ${formatGameLine(g)}`).join('\n');
+          copyText(text, e.currentTarget);
+        });
+
+        // Pad mode switch
+        document.querySelectorAll('[data-pad-mode]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.padMode = btn.dataset.padMode;
+            document.querySelectorAll('[data-pad-mode]').forEach((b) => {
+              b.setAttribute('aria-pressed', String(b === btn));
+            });
+            clearPadMessage();
+            renderPad();
+          });
+        });
+
+        document.getElementById('clearPadBtn').addEventListener('click', () => {
+          if (state.padMode === 'manual') {
+            state.manual.clear();
+          } else {
+            state.included.clear();
+            state.excluded.clear();
+          }
+          clearPadMessage();
+          renderPad();
+        });
+
+        document.getElementById('saveManualBtn').addEventListener('click', registerManualGame);
+
+        // Compare bar
+        document.querySelectorAll('#compareInputs .num-input').forEach((input) => {
+          input.addEventListener('input', readCompareInputs);
+        });
+
+        document.getElementById('randomCompareBtn').addEventListener('click', () => {
+          const all = shuffle(Array.from({ length: 45 }, (_, i) => i + 1));
+          const main = all.slice(0, 6).sort((a, b) => a - b);
+          const bonus = all[6];
+          const inputs = Array.from(document.querySelectorAll('#compareInputs .num-input'));
+          main.forEach((n, idx) => { inputs[idx].value = String(n); });
+          inputs[6].value = String(bonus);
+          readCompareInputs();
+        });
+
+        document.getElementById('clearCompareBtn').addEventListener('click', () => {
+          document.querySelectorAll('#compareInputs .num-input').forEach((el) => { el.value = ''; });
+          readCompareInputs();
+        });
+
+        // History buttons
+        document.getElementById('copyAllHistoryBtn').addEventListener('click', (e) => {
+          if (state.history.length === 0) return;
+          const text = state.history.map((g, i) => `${i + 1}. ${formatGameLine(g)}`).join('\n');
+          copyText(text, e.currentTarget);
+        });
+
+        const clearHistoryBtn = document.getElementById('clearHistoryBtn');
+        clearHistoryBtn.addEventListener('click', () => {
+          if (!state.confirmClearHistory) {
+            state.confirmClearHistory = true;
+            clearHistoryBtn.textContent = '정말 삭제';
+            setTimeout(() => {
+              if (state.confirmClearHistory) {
+                state.confirmClearHistory = false;
+                clearHistoryBtn.textContent = '전체 삭제';
+              }
+            }, 3000);
+            return;
+          }
+          state.confirmClearHistory = false;
+          state.history = [];
+          saveHistory();
+          renderHistory();
+          renderStats();
+        });
+
+        // Space key shortcut
+        window.addEventListener('keydown', (e) => {
+          if (e.code !== 'Space') return;
+          const tag = document.activeElement ? document.activeElement.tagName : '';
+          if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || tag === 'BUTTON') return;
+          e.preventDefault();
+          runDraw({ instant: state.isDrawing });
+        });
+
+        renderEmptyStage();
+        renderPad();
+        renderStats();
+        renderHistory();
+      }
+
+      init();
+    })();
+  </script>
+</body>
+</html>
