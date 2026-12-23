@@ -177,6 +177,24 @@
       gap: 32px;
     }
 
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .segmented--compact {
+      padding: 3px;
+      gap: 2px;
+    }
+
+    .segmented--compact button {
+      min-height: 30px;
+      padding: 5px 11px;
+      font-size: 12px;
+    }
+
     .brand {
       font-family: 'Outfit', 'IBM Plex Sans KR', sans-serif;
       font-size: 19px;
@@ -1061,7 +1079,13 @@
         <a href="#colors">색상 기준</a>
         <a href="#history">추첨 기록</a>
       </nav>
-      <button type="button" class="btn btn-primary btn-sm" id="quickDrawTopBtn">빠른 추첨</button>
+      <div class="topbar-actions">
+        <button type="button" class="btn btn-primary btn-sm" id="quickDrawTopBtn">빠른 추첨</button>
+        <div class="segmented segmented--compact" role="group" aria-label="화면 테마">
+          <button type="button" data-theme-choice="light" aria-pressed="true">화이트</button>
+          <button type="button" data-theme-choice="dark" aria-pressed="false">다크</button>
+        </div>
+      </div>
     </div>
   </header>
 
@@ -1099,10 +1123,6 @@
               <span>효과음</span>
               <span class="toggle-indicator" aria-hidden="true"></span>
             </button>
-            <div class="segmented" role="group" aria-label="화면 테마">
-              <button type="button" data-theme-choice="light" aria-pressed="true">화이트</button>
-              <button type="button" data-theme-choice="dark" aria-pressed="false">다크</button>
-            </div>
           </div>
         </div>
 
